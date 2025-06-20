@@ -94,12 +94,8 @@ public class WorkService {
         Work work = workRepository.findById(updateWorkTimeDto.workId());
         WorkTime workTime = new WorkTime();
         workTime.setWork(work);
-        workTime.setStartTime(updateWorkTimeDto.startTime());
-        if (updateWorkTimeDto.endTime() != null) {
-            workTime.setEndTime(updateWorkTimeDto.endTime());
-        }
         workTimeRepository.persist(workTime);
-        return new WorkTimeDto(workTime.getId(), workTime.getStartTime(), workTime.getEndTime(), calcWorkingMinutes(workTime));
+        return new WorkTimeDto(workTime.getId(), workTime.getStartTime(), null, null);
     }
 
     @Transactional
