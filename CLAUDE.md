@@ -85,3 +85,7 @@ OpenAPI/Swagger-UI im Dev-Modus unter `/q/swagger-ui`, Health unter `/q/health`,
 ## CI
 
 `.github/workflows/maven.yml`: GitHub Actions, JDK 21 (Temurin), `mvn verify` bei Push und PR.
+
+## Workflow
+
+Vor jedem Commit den Skill `pre-commit-tests` (`.claude/skills/pre-commit-tests/SKILL.md`) ausführen: er prüft, ob für die Änderungen Unit Tests fehlen, ergänzt sie und führt die Tests aus.
