@@ -55,10 +55,11 @@ Regeln:
 
 Ausführen:
 ```bash
-mvn test                                  # alle
-mvn test -Dtest=WorkTimeTest              # einzelne Klasse
+./mvnw test                               # alle
+./mvnw test -Dtest=WorkTimeTest           # einzelne Klasse
 ```
-Die Observability-Dev-Services brauchen Docker. Ist Docker nicht verfügbar: `-Dquarkus.observability.devservices.enabled=false` anhängen.
+Immer `./mvnw` verwenden (Maven 4 funktioniert nicht mit dem Quarkus-Plugin). Die Tests brauchen kein Docker.
+Endpunkte sind `@Authenticated`: in Tests `@TestSecurity(user = ...)` nutzen und den User vorher per `UserService.createUserIfMissing` anlegen, oder echten Login über `AuthTestSupport.login(...)`. Bei neuen Endpunkten immer auch prüfen: 401 ohne Login und 404 für Daten anderer Benutzer.
 
 ## 4. Frontend-Tests (Angular 19, Jasmine/Karma)
 
@@ -74,7 +75,7 @@ Spec-Datei liegt neben der Datei: `<name>.spec.ts`.
 Ausführen:
 ```bash
 cd src/main/webui
-npx ng test --watch=false --browsers=ChromeHeadless
+CHROME_BIN=/usr/bin/chromium-browser npx ng test --watch=false --browsers=ChromeHeadless
 ```
 Ist kein Chrome verfügbar, das im Bericht sagen statt den Lauf zu überspringen und Erfolg zu melden.
 

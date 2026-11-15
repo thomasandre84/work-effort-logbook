@@ -14,6 +14,7 @@ describe('WorkComponent', () => {
 
     fixture = TestBed.createComponent(WorkComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('work', { id: '1', name: 'Project A', status: 'IN_PROGRESS' });
     fixture.detectChanges();
   });
 

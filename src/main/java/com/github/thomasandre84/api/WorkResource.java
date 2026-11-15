@@ -3,6 +3,7 @@ package com.github.thomasandre84.api;
 import com.github.thomasandre84.domain.WorkStatus;
 import com.github.thomasandre84.dto.UpdateWorkDto;
 import com.github.thomasandre84.service.WorkService;
+import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
 import jakarta.ws.rs.core.MediaType;
@@ -13,6 +14,7 @@ import java.util.UUID;
 import static com.github.thomasandre84.api.WorkResource.BASE_URL;
 
 @Path(BASE_URL)
+@Authenticated
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
 public class WorkResource {

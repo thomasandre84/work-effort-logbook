@@ -1,5 +1,12 @@
 <app-header />
 
+@if (!authService.sessionChecked()) {
+  <main class="main"></main>
+} @else if (!authService.isAuthenticated()) {
+  <main class="main">
+    <app-login />
+  </main>
+} @else {
 <main class="main">
   <div>
     <div>
@@ -24,10 +31,10 @@
   </ul>
   </div>
 
-  @if (selectedWork) {
+  @if (selectedWork(); as selected) {
   <div>
-    <h2>Worktimes for {{ selectedWork.name }}</h2>
-    <form (ngSubmit)="createWorkTime(selectedWork)">
+    <h2>Worktimes for {{ selected.name }}</h2>
+    <form (ngSubmit)="createWorkTime(selected)">
         <span>
           <button type="submit">Add WorkTime</button>
         </span>
@@ -46,4 +53,4 @@
 
 
 </main>
-
+}

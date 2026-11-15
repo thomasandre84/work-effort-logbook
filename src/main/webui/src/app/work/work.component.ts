@@ -1,4 +1,4 @@
-import {Component, input, output} from '@angular/core';
+import {Component, input, output, ChangeDetectionStrategy} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatMenuModule} from '@angular/material/menu';
 
@@ -8,6 +8,7 @@ import {type Work} from "../work.model";
     selector: 'app-work',
     imports: [MatButtonModule, MatMenuModule],
     templateUrl: './work.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './work.component.scss'
 })
 export class WorkComponent {

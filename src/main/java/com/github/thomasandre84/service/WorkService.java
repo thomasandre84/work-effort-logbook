@@ -1,5 +1,6 @@
 package com.github.thomasandre84.service;
 
+import com.github.thomasandre84.domain.User;
 import com.github.thomasandre84.domain.Work;
 import com.github.thomasandre84.domain.WorkStatus;
 import com.github.thomasandre84.domain.WorkTime;
@@ -8,38 +9,43 @@ import com.github.thomasandre84.dto.UpdateWorkTimeDto;
 import com.github.thomasandre84.dto.WorkDto;
 import com.github.thomasandre84.dto.WorkTimeDto;
 import com.github.thomasandre84.repository.WorkRepository;
-
 import com.github.thomasandre84.repository.WorkTimeRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.NotFoundException;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
+/**
+ * Alle Operationen beziehen sich ausschließlich auf Daten des angemeldeten Benutzers.
+ * Fremde oder unbekannte IDs werden gleich behandelt (404), damit nicht erkennbar ist,
+ * ob ein Datensatz eines anderen Benutzers existiert.
+ */
 @ApplicationScoped
 public class WorkService {
     private final WorkRepository workRepository;
     private final WorkTimeRepository workTimeRepository;
+    private final CurrentUserService currentUserService;
 
     @Inject
     public WorkService(WorkRepository workRepository,
-                       WorkTimeRepository workTimeRepository) {
+                       WorkTimeRepository workTimeRepository,
+                       CurrentUserService currentUserService) {
         this.workRepository = workRepository;
         this.workTimeRepository = workTimeRepository;
+        this.currentUserService = currentUserService;
     }
 
     public List<WorkDto> getWorks() {
-        List<Work> works = workRepository.listAll();
-        return works.stream()
-                .map(work -> new WorkDto(work.getId(), work.getName(), work.getStatus()))
+        return workRepository.listByOwner(currentUser()).stream()
+                .map(WorkService::mapWork)
                 .toList();
     }
 
     public WorkDto getWorkById(UUID id) {
-        Optional<Work> work = workRepository.findByIdOptional(id);
-        return work.map(value -> new WorkDto(value.getId(), value.getName(), value.getStatus())).orElse(null);
+        return mapWork(findOwnWork(id));
     }
 
     @Transactional
@@ -51,47 +57,37 @@ public class WorkService {
         } else {
             work.setStatus(WorkStatus.IN_PROGRESS);
         }
+        work.setOwner(currentUser());
         workRepository.persist(work);
-        return new WorkDto(work.getId(), work.getName(), work.getStatus());
+        return mapWork(work);
     }
 
     @Transactional
-    public void deleteWork(UUID uuid) {
-        workRepository.deleteById(uuid);
+    public void deleteWork(UUID id) {
+        workRepository.delete(findOwnWork(id));
     }
 
     @Transactional
-    public WorkDto updateWork(UUID uuid, UpdateWorkDto updateWorkDto) {
-        Work work = workRepository.findById(uuid);
+    public WorkDto updateWork(UUID id, UpdateWorkDto updateWorkDto) {
+        Work work = findOwnWork(id);
         work.setName(updateWorkDto.name());
         work.setStatus(updateWorkDto.status());
-        return new WorkDto(work.getId(), work.getName(), updateWorkDto.status());
+        return mapWork(work);
     }
 
-    private Work findWorkByName(String name) {
-        return workRepository.find("name", name).firstResult();
-    }
-
-    public List<WorkTimeDto> getWorkTimes(UUID id) {
-        Work work = workRepository.findById(id);
-        List<WorkTime> workTimes = workTimeRepository.findByWork(work);
-        return workTimes.stream()
+    public List<WorkTimeDto> getWorkTimes(UUID workId) {
+        Work work = findOwnWork(workId);
+        return workTimeRepository.findByWork(work).stream()
                 .map(WorkService::mapWorkTime)
                 .toList();
     }
 
-    private static WorkTimeDto mapWorkTime(WorkTime workTime) {
-        return new WorkTimeDto(workTime.getId(), workTime.getStartTime(), workTime.getEndTime(), calcWorkingMinutes(workTime));
-    }
-
-    private static Long calcWorkingMinutes(WorkTime workTime) {
-        long seconds = workTime.getWorkTime();
-        return seconds / 60L;
-    }
-
     @Transactional
     public WorkTimeDto createWorkTime(UpdateWorkTimeDto updateWorkTimeDto) {
-        Work work = workRepository.findById(updateWorkTimeDto.workId());
+        if (updateWorkTimeDto.workId() == null) {
+            throw new NotFoundException("Work not found");
+        }
+        Work work = findOwnWork(updateWorkTimeDto.workId());
         WorkTime workTime = new WorkTime();
         workTime.setWork(work);
         workTimeRepository.persist(workTime);
@@ -100,7 +96,7 @@ public class WorkService {
 
     @Transactional
     public WorkTimeDto updateWorkTime(UUID id, UpdateWorkTimeDto updateWorkTimeDto) {
-        WorkTime workTime = workTimeRepository.findById(id);
+        WorkTime workTime = findOwnWorkTime(id);
         workTime.setStartTime(updateWorkTimeDto.startTime());
         workTime.setEndTime(updateWorkTimeDto.endTime());
         workTimeRepository.persist(workTime);
@@ -109,16 +105,40 @@ public class WorkService {
 
     @Transactional
     public void deleteWorkTime(UUID id) {
-        workTimeRepository.deleteById(id);
+        workTimeRepository.delete(findOwnWorkTime(id));
     }
 
-    public Long getWorkTimeSummary(UUID id) {
-        Work work = workRepository.findById(id);
-        List<WorkTime> workTimes = workTimeRepository.findByWork(work);
-        Optional<Long> totalMinutes = workTimes.stream()
+    public Long getWorkTimeSummary(UUID workId) {
+        Work work = findOwnWork(workId);
+        return workTimeRepository.findByWork(work).stream()
                 .map(WorkService::calcWorkingMinutes)
-                .reduce(Long::sum);
-        return totalMinutes.orElse(null);
+                .reduce(Long::sum)
+                .orElse(null);
     }
 
+    private User currentUser() {
+        return currentUserService.getCurrentUser();
+    }
+
+    private Work findOwnWork(UUID id) {
+        return workRepository.findByIdAndOwner(id, currentUser())
+                .orElseThrow(() -> new NotFoundException("Work not found"));
+    }
+
+    private WorkTime findOwnWorkTime(UUID id) {
+        return workTimeRepository.findByIdAndOwner(id, currentUser())
+                .orElseThrow(() -> new NotFoundException("WorkTime not found"));
+    }
+
+    private static WorkDto mapWork(Work work) {
+        return new WorkDto(work.getId(), work.getName(), work.getStatus());
+    }
+
+    private static WorkTimeDto mapWorkTime(WorkTime workTime) {
+        return new WorkTimeDto(workTime.getId(), workTime.getStartTime(), workTime.getEndTime(), calcWorkingMinutes(workTime));
+    }
+
+    private static Long calcWorkingMinutes(WorkTime workTime) {
+        return workTime.getWorkTime() / 60L;
+    }
 }

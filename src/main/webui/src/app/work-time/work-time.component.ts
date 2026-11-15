@@ -1,4 +1,4 @@
-import {Component, input, LOCALE_ID, Inject} from '@angular/core';
+import {Component, input, LOCALE_ID, Inject, ChangeDetectionStrategy} from '@angular/core';
 import {formatDate} from '@angular/common';
 import {WorkTime} from "../work-time.model";
 import {MatButtonModule} from '@angular/material/button';
@@ -8,6 +8,7 @@ import {MatCardModule} from '@angular/material/card';
     selector: 'app-work-time',
     templateUrl: './work-time.component.html',
     styleUrl: './work-time.component.scss',
+    changeDetection: ChangeDetectionStrategy.Eager,
     imports: [MatCardModule, MatButtonModule]
 })
 export class WorkTimeComponent {

@@ -13,7 +13,7 @@ public class WorkTime {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @ManyToOne(optional = false, cascade = CascadeType.ALL)
+    @ManyToOne(optional = false)
     @JoinColumn(nullable = false, name = "work_id")
     private Work work;
 

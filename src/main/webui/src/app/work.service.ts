@@ -46,6 +46,12 @@ export class WorkService {
     return this.httpClient.patch(`${this.backendUrl}/works/${workId}`, updateWork);
   }
 
+  /** Geladene Daten verwerfen, z. B. nach dem Logout. */
+  clear() {
+    this.works.set([]);
+    this.status.set([]);
+  }
+
   fetchStatus() {
     return this.httpClient.get<string[]>(`${this.backendUrl}/works/status`)
       .pipe(

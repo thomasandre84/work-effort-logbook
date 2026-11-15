@@ -4,7 +4,10 @@ import com.github.thomasandre84.dto.WorkDto;
 import com.github.thomasandre84.dto.WorkTimeDto;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.h2.H2DatabaseTestResource;
+import com.github.thomasandre84.service.UserService;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import jakarta.inject.Inject;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.*;
 
@@ -15,7 +18,18 @@ import static io.restassured.RestAssured.given;
 @QuarkusTest
 @QuarkusTestResource(H2DatabaseTestResource.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@TestSecurity(user = WorkTimeResourceTest.USER)
 class WorkTimeResourceTest {
+    static final String USER = "worktime-resource-user";
+
+    @Inject
+    UserService userService;
+
+    @BeforeEach
+    void ensureUser() {
+        userService.createUserIfMissing(USER, "secret");
+    }
+
 
     private static UUID workId;
     private static UUID workTimeId;

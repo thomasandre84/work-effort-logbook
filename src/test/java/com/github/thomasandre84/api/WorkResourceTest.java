@@ -4,7 +4,10 @@ import com.github.thomasandre84.domain.WorkStatus;
 import com.github.thomasandre84.dto.WorkDto;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.h2.H2DatabaseTestResource;
+import com.github.thomasandre84.service.UserService;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.security.TestSecurity;
+import jakarta.inject.Inject;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.*;
 
@@ -16,7 +19,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @QuarkusTest
 @QuarkusTestResource(H2DatabaseTestResource.class)
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+@TestSecurity(user = WorkResourceTest.USER)
 class WorkResourceTest {
+    static final String USER = "work-resource-user";
+
+    @Inject
+    UserService userService;
+
+    @BeforeEach
+    void ensureUser() {
+        userService.createUserIfMissing(USER, "secret");
+    }
+
 
     private static UUID workId;
 

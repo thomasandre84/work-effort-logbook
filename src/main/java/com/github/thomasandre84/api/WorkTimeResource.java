@@ -3,9 +3,9 @@ package com.github.thomasandre84.api;
 import com.github.thomasandre84.dto.UpdateWorkTimeDto;
 import com.github.thomasandre84.dto.WorkTimeDto;
 import com.github.thomasandre84.service.WorkService;
+import io.quarkus.security.Authenticated;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.*;
-import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import java.util.UUID;
@@ -13,6 +13,7 @@ import java.util.UUID;
 import static com.github.thomasandre84.api.WorkTimeResource.BASE_URL;
 
 @Path(BASE_URL)
+@Authenticated
 public class WorkTimeResource {
     static final String BASE_URL = "/worktimes";
 

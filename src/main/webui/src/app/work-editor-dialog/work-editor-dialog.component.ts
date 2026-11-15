@@ -1,4 +1,4 @@
-import {Component, inject, model} from '@angular/core';
+import {Component, inject, model, ChangeDetectionStrategy} from '@angular/core';
 import {
   MatDialog,
   MatDialogRef,
@@ -33,6 +33,7 @@ import {MatSelectModule} from '@angular/material/select';
       MatSelectModule
     ],
     templateUrl: './work-editor-dialog.component.html',
+    changeDetection: ChangeDetectionStrategy.Eager,
     styleUrl: './work-editor-dialog.component.scss'
 })
 export class WorkEditorDialogComponent {

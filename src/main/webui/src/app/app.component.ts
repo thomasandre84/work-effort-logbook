@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, effect, OnInit, signal, untracked} from '@angular/core';
 import { HeaderComponent } from './header/header.component';
 import {WorkService} from "./work.service";
 import {WorkComponent} from "./work/work.component";
@@ -16,10 +16,12 @@ import {
 } from '@angular/material/dialog';
 import {MatMenuModule, MatMenuTrigger} from '@angular/material/menu';
 import {WorkTimeCreationDialogComponent} from "./work-time-creation-dialog/work-time-creation-dialog.component";
+import {AuthService} from "./auth/auth.service";
+import {LoginComponent} from "./login/login.component";
 
 @Component({
     selector: 'app-root',
-    imports: [HeaderComponent, WorkComponent, FormsModule, WorkTimeComponent],
+    imports: [HeaderComponent, WorkComponent, FormsModule, WorkTimeComponent, LoginComponent],
     templateUrl: './app.component.html',
     styleUrl: './app.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -30,21 +32,33 @@ export class AppComponent implements OnInit {
   works = this.workService.loadedWorks;
   status = this.workService.loadedStatus;
   workName: string = '';
-  selectedWork?: Work;
+  selectedWork = signal<Work | undefined>(undefined);
   workTimes = this.workTimeService.loadedWorkTimes;
   startTime: Date = new Date();
 
   constructor(private workService: WorkService,
               private workTimeService: WorkTimeService,
               private destroyRef: DestroyRef,
-              readonly dialog: MatDialog) {
+              readonly dialog: MatDialog,
+              protected readonly authService: AuthService) {
+    // Daten nur für angemeldete Benutzer laden; beim Logout alles verwerfen.
+    effect(() => {
+      const authenticated = this.authService.isAuthenticated();
+      untracked(() => {
+        if (authenticated) {
+          this.fetchWorks();
+          this.fetchStatus();
+        } else {
+          this.selectedWork.set(undefined);
+          this.workService.clear();
+          this.workTimeService.clear();
+        }
+      });
+    });
   }
 
   ngOnInit() {
-    this.isFetching.set(true);
-    this.fetchWorks();
-    this.fetchStatus();
-    this.isFetching.set(false);
+    this.authService.checkSession().subscribe();
   }
 
   fetchWorks() {
@@ -100,7 +114,7 @@ export class AppComponent implements OnInit {
       error: (error: any) => console.log('error', error),
       complete: () => console.log('complete')
     });
-    this.selectedWork = work;
+    this.selectedWork.set(work);
 
     this.destroyRef.onDestroy(() => {
       subscription.unsubscribe();

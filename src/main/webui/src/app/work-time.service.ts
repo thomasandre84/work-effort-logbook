@@ -35,6 +35,11 @@ export class WorkTimeService {
       );
   }
 
+  /** Geladene Daten verwerfen, z. B. nach dem Logout oder Wechsel des Works. */
+  clear() {
+    this.workTimes.set([]);
+  }
+
   deleteWorkTime(worktime: WorkTime) {
     return this.httpClient.delete(`${this.backendUrl}/worktimes/${worktime.id}`);
   }
