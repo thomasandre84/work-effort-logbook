@@ -1,0 +1,18 @@
+<section class="login">
+  <h2>Sign in</h2>
+  <form (ngSubmit)="submit()">
+    <mat-form-field>
+      <mat-label>Username</mat-label>
+      <input matInput id="username" name="username" autocomplete="username" [(ngModel)]="username" required/>
+    </mat-form-field>
+    <mat-form-field>
+      <mat-label>Password</mat-label>
+      <input matInput id="password" name="password" type="password" autocomplete="current-password"
+             [(ngModel)]="password" required/>
+    </mat-form-field>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
+    <button mat-flat-button type="submit" [disabled]="submitting()">Sign in</button>
+  </form>
+</section>
